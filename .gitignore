@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python backup files
+*.backup
+.DS_Store

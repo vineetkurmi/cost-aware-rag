@@ -1,0 +1,153 @@
+
+[
+  {
+    "cached_query": "What is machine learning?",
+    "new_query": "Explain machine learning",
+    "expected": "hit"
+  },
+  {
+    "cached_query": "What is Python?",
+    "new_query": "Explain the Python programming language",
+    "expected": "hit"
+  },
+  {
+    "cached_query": "What is deep learning?",
+    "new_query": "Explain deep learning",
+    "expected": "hit"
+  },
+  {
+    "cached_query": "What is artificial intelligence?",
+    "new_query": "Explain artificial intelligence",
+    "expected": "hit"
+  },
+  {
+    "cached_query": "What is natural language processing?",
+    "new_query": "Explain NLP",
+    "expected": "hit"
+  },
+  {
+    "cached_query": "What is a neural network?",
+    "new_query": "Explain neural networks",
+    "expected": "hit"
+  },
+  {
+    "cached_query": "What are the advantages of Python?",
+    "new_query": "Explain the benefits of Python",
+    "expected": "hit"
+  },
+  {
+    "cached_query": "How does supervised learning work?",
+    "new_query": "Explain supervised machine learning",
+    "expected": "hit"
+  },
+  {
+    "cached_query": "What is a database?",
+    "new_query": "Explain what a database is",
+    "expected": "hit"
+  },
+  {
+    "cached_query": "What is an API?",
+    "new_query": "Explain application programming interfaces",
+    "expected": "hit"
+  },
+  {
+    "cached_query": "What are the advantages of Python?",
+    "new_query": "What are the disadvantages of Python?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "What are the benefits of machine learning?",
+    "new_query": "What are the drawbacks of machine learning?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "What is the capital of India?",
+    "new_query": "What is the capital of France?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "What is 2 plus 2?",
+    "new_query": "What is 10 plus 5?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "How do I increase model accuracy?",
+    "new_query": "How do I decrease model accuracy?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "Is this method safe?",
+    "new_query": "Is this method unsafe?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "Should we allow access?",
+    "new_query": "Should we prevent access?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "How to install Python?",
+    "new_query": "How to uninstall Python?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "What is supervised learning?",
+    "new_query": "What is unsupervised learning?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "What is classification?",
+    "new_query": "What is regression?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "What is a CNN?",
+    "new_query": "What is an RNN?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "Explain gradient descent",
+    "new_query": "Explain gradient ascent",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "What is overfitting?",
+    "new_query": "What is underfitting?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "How to encrypt a file?",
+    "new_query": "How to decrypt a file?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "How to enable debugging?",
+    "new_query": "How to disable debugging?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "What is data preprocessing?",
+    "new_query": "What is data visualization?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "Explain linear regression",
+    "new_query": "Explain logistic regression",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "What is cloud computing?",
+    "new_query": "What is edge computing?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "How does CPU work?",
+    "new_query": "How does GPU work?",
+    "expected": "miss"
+  },
+  {
+    "cached_query": "What is data science?",
+    "new_query": "What is data engineering?",
+    "expected": "miss"
+  }
+]
