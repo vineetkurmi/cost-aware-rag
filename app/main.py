@@ -69,6 +69,7 @@ def query(request: QueryRequest):
             "matched_query": result["query"],
             "answer": result["answer"],
             "similarity": similarity,
+            "cache_diagnostic": cache.last_search_info,
             "estimated_saved_cost_usd": round(saved_cost, 8)
         }
 
@@ -116,6 +117,7 @@ def query(request: QueryRequest):
         "query": request.query,
         "answer": answer,
         "similarity": similarity,
+        "cache_diagnostic": cache.last_search_info,
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,
         "total_tokens": input_tokens + output_tokens,
