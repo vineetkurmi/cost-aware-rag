@@ -1,7 +1,6 @@
 from sentence_transformers import SentenceTransformer
 import numpy as np
 
-
 class Embedder:
     def __init__(self):
         self.model = SentenceTransformer("all-MiniLM-L6-v2")
@@ -14,5 +13,4 @@ class Embedder:
             np.linalg.norm(vector1) *
             np.linalg.norm(vector2)
         )
-
         return float(score)

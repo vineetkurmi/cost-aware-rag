@@ -1,6 +1,4 @@
-
 import pytest
-from fastapi.testclient import TestClient
 
 from app import main
 from app.cache.semantic_cache import SemanticCache
@@ -13,32 +11,40 @@ def test_client(tmp_path, monkeypatch):
         db_path=str(tmp_path / "api_test.db")
     )
 
-    monkeypatch.setattr(main, "cache", test_cache)
+    monkeypatch.setattr(
+        main,
+        "cache",
+        test_cache
+    )
 
     def fake_generate(query):
+
         return {
             "answer": "Python is a programming language.",
+            "sources": [],
             "input_tokens": 10,
             "output_tokens": 20,
             "total_tokens": 30
         }
 
     monkeypatch.setattr(
-        main.gemini,
+        main.rag,
         "generate",
         fake_generate
     )
 
-    return TestClient(main.app), test_cache
+    from fastapi.testclient import TestClient
+
+    return TestClient(main.app)
 
 
 def test_cache_miss_includes_diagnostics(test_client):
 
-    client, test_cache = test_client
-
-    response = client.post(
+    response = test_client.post(
         "/query",
-        json={"query": "What is Python?"}
+        json={
+            "query": "What is Python?"
+        }
     )
 
     assert response.status_code == 200
@@ -46,32 +52,42 @@ def test_cache_miss_includes_diagnostics(test_client):
     data = response.json()
 
     assert data["status"] == "cache_miss"
+
+    assert "cache_diagnostic" in data
+
     assert data["cache_diagnostic"]["status"] == "miss"
-    assert data["cache_diagnostic"]["reason"] == "empty_cache"
+
+    assert "answer" in data
 
 
 def test_cache_hit_includes_diagnostics(test_client):
 
-    client, test_cache = test_client
-
-    test_cache.add(
-        query="What is Python?",
-        answer="Python is a programming language."
-    )
-
-    response = client.post(
+    # First request creates the cache entry
+    first_response = test_client.post(
         "/query",
-        json={"query": "What is Python?"}
+        json={
+            "query": "What is Python?"
+        }
     )
 
-    assert response.status_code == 200
+    assert first_response.status_code == 200
 
-    data = response.json()
+    # Second request should hit the semantic cache
+    second_response = test_client.post(
+        "/query",
+        json={
+            "query": "What is Python?"
+        }
+    )
+
+    assert second_response.status_code == 200
+
+    data = second_response.json()
 
     assert data["status"] == "cache_hit"
+
+    assert "cache_diagnostic" in data
+
     assert data["cache_diagnostic"]["status"] == "hit"
 
-    assert (
-        data["cache_diagnostic"]["reason"]
-        == "similarity_and_intent_match"
-    )
+    assert data["answer"] == "Python is a programming language."

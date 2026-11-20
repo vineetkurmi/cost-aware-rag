@@ -1,0 +1,9 @@
+Machine Learning is a branch of Artificial Intelligence.
+
+It enables computers to learn patterns from data without being explicitly programmed.
+
+Supervised Learning uses labeled data to train models.
+
+Unsupervised Learning discovers hidden patterns in unlabeled data.
+
+Deep Learning uses neural networks with multiple layers.

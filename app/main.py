@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from app.cache.semantic_cache import SemanticCache
-from app.llm.gemini_client import GeminiClient
+from app.rag.generation import RAGGenerator
 from app.monitoring.metrics import Metrics
 from app.monitoring.cost import CostTracker
 
@@ -18,7 +18,14 @@ app = FastAPI(
 
 # Initialize components
 cache = SemanticCache(threshold=0.80)
-gemini = GeminiClient()
+
+rag = RAGGenerator(
+    chunk_size=10,
+    overlap=2,
+    similarity_threshold=0.5,
+    top_k=3
+)
+
 metrics = Metrics()
 
 cost_tracker = CostTracker(
@@ -70,24 +77,29 @@ def query(request: QueryRequest):
             "answer": result["answer"],
             "similarity": similarity,
             "cache_diagnostic": cache.last_search_info,
-            "estimated_saved_cost_usd": round(saved_cost, 8)
+            "estimated_saved_cost_usd": round(
+                saved_cost,
+                8
+            )
         }
 
-    # Step 3: Cache MISS → call Gemini
+    # Step 3: Cache MISS → RAG generation
     try:
 
-        gemini_result = gemini.generate(request.query)
+        rag_result = rag.generate(
+            request.query
+        )
 
-        answer = gemini_result["answer"]
+        answer = rag_result["answer"]
 
-        input_tokens = gemini_result["input_tokens"]
-        output_tokens = gemini_result["output_tokens"]
+        input_tokens = rag_result["input_tokens"]
+        output_tokens = rag_result["output_tokens"]
 
     except Exception as e:
 
         raise HTTPException(
             status_code=502,
-            detail=f"LLM generation failed: {str(e)}"
+            detail=f"RAG generation failed: {str(e)}"
         )
 
     # Step 4: Calculate API cost
@@ -118,10 +130,14 @@ def query(request: QueryRequest):
         "answer": answer,
         "similarity": similarity,
         "cache_diagnostic": cache.last_search_info,
+        "sources": rag_result["sources"],
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,
         "total_tokens": input_tokens + output_tokens,
-        "estimated_cost_usd": round(request_cost, 8)
+        "estimated_cost_usd": round(
+            request_cost,
+            8
+        )
     }
 
 
