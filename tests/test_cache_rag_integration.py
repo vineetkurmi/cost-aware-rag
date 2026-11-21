@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 
 from app import main
 from app.cache.semantic_cache import SemanticCache
+from app.monitoring.cost import CostTracker
 
 
 def test_cache_avoids_second_generation(
@@ -14,14 +15,33 @@ def test_cache_avoids_second_generation(
         db_path=str(tmp_path / "integration_test.db")
     )
 
+    # Replace the production cache with the isolated test cache
     monkeypatch.setattr(
         main,
         "cache",
         test_cache
     )
 
+    # Use pricing for the fake model used by the test
+    test_cost_tracker = CostTracker(
+        model_pricing={
+            "small-model": {
+                "input": 0.30,
+                "output": 2.50
+            }
+        }
+    )
+
+    # Replace the production cost tracker with the test tracker
+    monkeypatch.setattr(
+        main,
+        "cost_tracker",
+        test_cost_tracker
+    )
+
     generation_calls = []
 
+    # Replace real RAG generation with a controlled fake generator
     def fake_generate(query):
 
         generation_calls.append(query)
@@ -32,12 +52,15 @@ def test_cache_avoids_second_generation(
                 "to learn patterns from data."
             ),
             "sources": [],
+            "model": "small-model",
+            "model_type": "small",
+            "complexity_score": 0,
             "input_tokens": 100,
             "output_tokens": 30,
             "total_tokens": 130
         }
 
-    # Replace the real RAG generation with our controlled test function
+    # Replace the real RAG generator
     monkeypatch.setattr(
         main.rag,
         "generate",
@@ -46,8 +69,7 @@ def test_cache_avoids_second_generation(
 
     client = TestClient(main.app)
 
-    # First request
-
+    # First request should generate a new answer
     first_response = client.post(
         "/query",
         json={
@@ -61,12 +83,14 @@ def test_cache_avoids_second_generation(
 
     assert first_data["status"] == "cache_miss"
 
-    # Second semantically similar request
+    # The first request should call the generator
+    assert len(generation_calls) == 1
 
+    # Second request should use the cache
     second_response = client.post(
         "/query",
         json={
-            "query": "Explain machine learning"
+            "query": "What is machine learning?"
         }
     )
 
@@ -76,21 +100,22 @@ def test_cache_avoids_second_generation(
 
     assert second_data["status"] == "cache_hit"
 
-
-    # RAG generation should happen only once
-
+    # The generator should NOT be called a second time
     assert len(generation_calls) == 1
 
-    # The second request should save the first
-    # generation cost
+    # The cached answer should match the generated answer
+    assert (
+        second_data["answer"]
+        == first_data["answer"]
+    )
 
-    assert second_data["estimated_saved_cost_usd"] > 0
+    # The cache hit should report saved cost
+    assert (
+        "estimated_saved_cost_usd"
+        in second_data
+    )
 
-    print("\nFirst request:")
-    print(first_data)
-
-    print("\nSecond request:")
-    print(second_data)
-
-    print("\nGeneration calls:")
-    print(generation_calls)
+    assert (
+        second_data["estimated_saved_cost_usd"]
+        > 0
+    )

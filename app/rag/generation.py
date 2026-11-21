@@ -1,5 +1,5 @@
 from app.rag.retrieval import Retriever
-from app.llm.gemini_client import GeminiClient
+from app.routing.router import QueryRouter
 
 
 class RAGGenerator:
@@ -19,7 +19,7 @@ class RAGGenerator:
             overlap=overlap
         )
 
-        self.llm = GeminiClient()
+        self.router = QueryRouter()
 
         self.similarity_threshold = similarity_threshold
         self.top_k = top_k
@@ -32,7 +32,6 @@ class RAGGenerator:
         context_parts = []
 
         for result in results:
-
             context_parts.append(
                 result["content"]
             )
@@ -41,34 +40,32 @@ class RAGGenerator:
 
     def generate(self, query):
 
-        # Step 1: Retrieve relevant chunks
         results = self.retriever.search(
             query=query,
             top_k=self.top_k,
             similarity_threshold=self.similarity_threshold
         )
 
-        # Step 2: Check whether relevant context exists
         if not results:
 
             return {
-                "answer": "I could not find relevant information in the provided documents.",
+                "answer": (
+                    "I could not find relevant information "
+                    "in the provided documents."
+                ),
                 "sources": [],
+                "model": None,
+                "model_type": None,
+                "complexity_score": 0,
                 "input_tokens": 0,
                 "output_tokens": 0,
                 "total_tokens": 0
             }
 
-        # Step 3: Build context
         context = self.build_context(results)
 
-        # Step 4: Create prompt
         prompt = f"""
-You are a helpful question-answering assistant.
-
-Answer the user's question using only the provided context.
-
-If the answer cannot be determined from the context, say that the information is not available in the provided documents.
+Answer the user's question using the provided context.
 
 Context:
 {context}
@@ -79,13 +76,20 @@ User Question:
 Answer:
 """
 
-        # Step 5: Send prompt to Gemini
-        response = self.llm.generate(prompt)
+        routing_result = self.router.route(query)
 
-        # Step 6: Return answer + retrieval information
+        response = routing_result["model"].generate(
+            prompt
+        )
+
         return {
             "answer": response["answer"],
             "sources": results,
+            "model": response["model"],
+            "model_type": routing_result["model_type"],
+            "complexity_score": (
+                routing_result["complexity_score"]
+            ),
             "input_tokens": response["input_tokens"],
             "output_tokens": response["output_tokens"],
             "total_tokens": response["total_tokens"]

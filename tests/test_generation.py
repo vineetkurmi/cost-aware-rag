@@ -1,7 +1,23 @@
 from app.rag.generation import RAGGenerator
 
 
-def test_rag_generation():
+class FakeModel:
+
+    def __init__(self, model_name):
+        self.model_name = model_name
+
+    def generate(self, query):
+
+        return {
+            "model": self.model_name,
+            "answer": f"Fake response for: {query}",
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "total_tokens": 30
+        }
+
+
+def create_test_rag():
 
     rag = RAGGenerator(
         chunk_size=10,
@@ -10,36 +26,46 @@ def test_rag_generation():
         top_k=3
     )
 
+    rag.router.small_model = FakeModel("small-model")
+    rag.router.large_model = FakeModel("large-model")
+
+    return rag
+
+
+def test_rag_generation():
+
+    rag = create_test_rag()
+
     result = rag.generate(
         "What is machine learning?"
     )
 
-    assert "answer" in result
-    assert result["answer"]
+    assert result["answer"].startswith("Fake response")
+    assert result["sources"]
+    assert result["model"] == "small-model"
+    assert result["model_type"] == "small"
 
-    assert "sources" in result
-    assert len(result["sources"]) > 0
 
-    assert "input_tokens" in result
-    assert "output_tokens" in result
-    assert "total_tokens" in result
+def test_rag_routes_simple_query_to_small_model():
 
-    print("\nRAG Answer:")
-    print(result["answer"])
+    rag = create_test_rag()
 
-    print("\nSources:")
+    result = rag.generate(
+        "What is machine learning?"
+    )
 
-    for source in result["sources"]:
-        print(
-            "Similarity:",
-            source["similarity"]
-        )
-        print(
-            "Content:",
-            source["content"]
-        )
+    assert result["model_type"] == "small"
+    assert result["model"] == "small-model"
 
-    print("\nToken Usage:")
-    print("Input:", result["input_tokens"])
-    print("Output:", result["output_tokens"])
-    print("Total:", result["total_tokens"])
+
+def test_rag_routes_complex_query_to_large_model():
+
+    rag = create_test_rag()
+
+    result = rag.generate(
+        "Compare supervised and unsupervised learning "
+        "and explain their advantages and disadvantages."
+    )
+
+    assert result["model_type"] == "large"
+    assert result["model"] == "large-model"
