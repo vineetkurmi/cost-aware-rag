@@ -63,6 +63,7 @@ class RAGGenerator:
                 "complexity_score": 0,
                 "grounding_score": 0.0,
                 "grounded": False,
+                "quality_fallback": False,
                 "input_tokens": 0,
                 "output_tokens": 0,
                 "total_tokens": 0
@@ -93,21 +94,72 @@ Answer:
             context=context
         )
 
+        total_input_tokens = response["input_tokens"]
+        total_output_tokens = response["output_tokens"]
+        quality_fallback = False
+
+        final_model = response["model"]
+        final_model_type = routing_result["model_type"]
+        final_complexity_score = routing_result[
+            "complexity_score"
+        ]
+
+        final_quality_result = quality_result
+
+        if (
+            not quality_result["grounded"]
+            and routing_result["model_type"] == "small"
+        ):
+
+            large_model = self.router.large_model
+
+            large_response = large_model.generate(
+                prompt
+            )
+
+            large_quality_result = (
+                self.quality_controller.evaluate(
+                    answer=large_response["answer"],
+                    context=context
+                )
+            )
+
+            total_input_tokens += (
+                large_response["input_tokens"]
+            )
+
+            total_output_tokens += (
+                large_response["output_tokens"]
+            )
+
+            quality_fallback = True
+
+            final_model = large_response["model"]
+            final_model_type = "large"
+
+            response = large_response
+
+            final_quality_result = large_quality_result
+
+        total_tokens = (
+            total_input_tokens
+            + total_output_tokens
+        )
+
         return {
             "answer": response["answer"],
             "sources": results,
-            "model": response["model"],
-            "model_type": routing_result["model_type"],
-            "complexity_score": (
-                routing_result["complexity_score"]
-            ),
-            "grounding_score": quality_result[
+            "model": final_model,
+            "model_type": final_model_type,
+            "complexity_score": final_complexity_score,
+            "grounding_score": final_quality_result[
                 "grounding_score"
             ],
-            "grounded": quality_result[
+            "grounded": final_quality_result[
                 "grounded"
             ],
-            "input_tokens": response["input_tokens"],
-            "output_tokens": response["output_tokens"],
-            "total_tokens": response["total_tokens"]
+            "quality_fallback": quality_fallback,
+            "input_tokens": total_input_tokens,
+            "output_tokens": total_output_tokens,
+            "total_tokens": total_tokens
         }
