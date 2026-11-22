@@ -1,6 +1,19 @@
 from app.rag.retrieval import Retriever
 from app.routing.router import QueryRouter
+from app.routing.budget import BudgetController
 from app.rag.quality import QualityController
+
+
+MODEL_PRICING = {
+    "gemini-3.5-flash-lite": {
+        "input": 0.30,
+        "output": 2.50
+    },
+    "gemini-3.6-flash": {
+        "input": 0.75,
+        "output": 3.75
+    }
+}
 
 
 class RAGGenerator:
@@ -12,7 +25,8 @@ class RAGGenerator:
         overlap=20,
         similarity_threshold=0.5,
         top_k=3,
-        grounding_threshold=0.50
+        grounding_threshold=0.50,
+        request_budget_usd=0.01
     ):
         self.retriever = Retriever(
             documents_dir=documents_dir,
@@ -20,7 +34,14 @@ class RAGGenerator:
             overlap=overlap
         )
 
-        self.router = QueryRouter()
+        self.budget_controller = BudgetController(
+            model_pricing=MODEL_PRICING,
+            request_budget_usd=request_budget_usd
+        )
+
+        self.router = QueryRouter(
+            budget_controller=self.budget_controller
+        )
 
         self.quality_controller = QualityController(
             grounding_threshold=grounding_threshold
@@ -32,7 +53,6 @@ class RAGGenerator:
         self.retriever.build_index()
 
     def build_context(self, results):
-
         context_parts = []
 
         for result in results:
@@ -51,7 +71,6 @@ class RAGGenerator:
         )
 
         if not results:
-
             return {
                 "answer": (
                     "I could not find relevant information "
@@ -64,6 +83,7 @@ class RAGGenerator:
                 "grounding_score": 0.0,
                 "grounded": False,
                 "quality_fallback": False,
+                "budget_allowed": True,
                 "input_tokens": 0,
                 "output_tokens": 0,
                 "total_tokens": 0
@@ -96,6 +116,7 @@ Answer:
 
         total_input_tokens = response["input_tokens"]
         total_output_tokens = response["output_tokens"]
+
         quality_fallback = False
 
         final_model = response["model"]
@@ -106,11 +127,14 @@ Answer:
 
         final_quality_result = quality_result
 
+        # Upgrade from the small model to the large model only
+        # when the answer is not grounded and the budget allows
+        # the large model to be used.
         if (
             not quality_result["grounded"]
             and routing_result["model_type"] == "small"
+            and routing_result["budget_allowed"]
         ):
-
             large_model = self.router.large_model
 
             large_response = large_model.generate(
@@ -159,6 +183,9 @@ Answer:
                 "grounded"
             ],
             "quality_fallback": quality_fallback,
+            "budget_allowed": routing_result[
+                "budget_allowed"
+            ],
             "input_tokens": total_input_tokens,
             "output_tokens": total_output_tokens,
             "total_tokens": total_tokens

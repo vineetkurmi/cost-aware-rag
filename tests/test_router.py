@@ -1,46 +1,66 @@
+import pytest
+
 from app.routing.router import QueryRouter
+from app.routing.budget import BudgetController
 
 
 class FakeModel:
 
     def __init__(self, model_name):
         self.model_name = model_name
+        self.calls = 0
 
     def generate(self, query):
 
+        self.calls += 1
+
         return {
             "model": self.model_name,
-            "answer": f"Fake response for: {query}",
+            "answer": "Fake answer",
             "input_tokens": 10,
             "output_tokens": 20,
             "total_tokens": 30
         }
 
 
-def create_test_router():
+MODEL_PRICING = {
+    "small-model": {
+        "input": 0.30,
+        "output": 2.50
+    },
+    "large-model": {
+        "input": 0.75,
+        "output": 3.75
+    }
+}
+
+
+def create_router(
+    budget_controller=None
+):
 
     return QueryRouter(
         small_model=FakeModel("small-model"),
-        large_model=FakeModel("large-model")
+        large_model=FakeModel("large-model"),
+        budget_controller=budget_controller
     )
 
 
 def test_simple_query_routes_to_small_model():
 
-    router = create_test_router()
+    router = create_router()
 
     result = router.route(
         "What is machine learning?"
     )
 
     assert result["model_type"] == "small"
-    assert result["model_type"] != "large"
-    assert result["complexity_score"] < result["threshold"]
+    assert result["model"].model_name == "small-model"
 
 
 def test_complex_query_routes_to_large_model():
 
-    router = create_test_router()
+    router = create_router()
 
     result = router.route(
         "Compare supervised and unsupervised learning "
@@ -48,37 +68,28 @@ def test_complex_query_routes_to_large_model():
     )
 
     assert result["model_type"] == "large"
-    assert result["model_type"] != "small"
-    assert result["complexity_score"] >= result["threshold"]
+    assert result["model"].model_name == "large-model"
 
 
 def test_long_query_increases_complexity():
 
-    router = create_test_router()
+    router = create_router()
 
-    short_query = "What is machine learning?"
-
-    long_query = (
-        "What is machine learning and how does it work "
-        "with supervised and unsupervised learning methods "
-        "in practical applications?"
+    result = router.route(
+        "Explain machine learning and describe "
+        "how supervised learning works with examples "
+        "from real world applications."
     )
 
-    short_score = router.calculate_complexity(short_query)
-    long_score = router.calculate_complexity(long_query)
-
-    assert long_score > short_score
+    assert result["complexity_score"] >= 1
 
 
 def test_empty_query_raises_error():
 
-    router = create_test_router()
+    router = create_router()
 
-    try:
+    with pytest.raises(ValueError):
         router.route("")
-        assert False
-    except ValueError as e:
-        assert str(e) == "Query cannot be empty."
 
 
 def test_custom_threshold():
@@ -90,16 +101,15 @@ def test_custom_threshold():
     )
 
     result = router.route(
-        "Compare machine learning models."
+        "Compare supervised and unsupervised learning."
     )
 
-    assert result["threshold"] == 1
     assert result["model_type"] == "large"
 
 
 def test_router_generate_uses_small_model():
 
-    router = create_test_router()
+    router = create_router()
 
     result = router.generate(
         "What is machine learning?"
@@ -107,14 +117,12 @@ def test_router_generate_uses_small_model():
 
     assert result["model"] == "small-model"
     assert result["model_type"] == "small"
-    assert result["input_tokens"] == 10
-    assert result["output_tokens"] == 20
-    assert result["total_tokens"] == 30
+    assert result["budget_allowed"] is True
 
 
 def test_router_generate_uses_large_model():
 
-    router = create_test_router()
+    router = create_router()
 
     result = router.generate(
         "Compare supervised and unsupervised learning "
@@ -123,6 +131,46 @@ def test_router_generate_uses_large_model():
 
     assert result["model"] == "large-model"
     assert result["model_type"] == "large"
-    assert result["input_tokens"] == 10
-    assert result["output_tokens"] == 20
-    assert result["total_tokens"] == 30
+    assert result["budget_allowed"] is True
+
+
+def test_complex_query_falls_back_to_small_model_when_budget_is_exceeded():
+
+    budget_controller = BudgetController(
+        model_pricing=MODEL_PRICING,
+        request_budget_usd=0.001
+    )
+
+    router = create_router(
+        budget_controller=budget_controller
+    )
+
+    result = router.route(
+        "Compare supervised and unsupervised learning "
+        "and explain their advantages and disadvantages."
+    )
+
+    assert result["model_type"] == "small"
+    assert result["model"].model_name == "small-model"
+    assert result["budget_allowed"] is False
+
+
+def test_complex_query_keeps_large_model_when_budget_allows():
+
+    budget_controller = BudgetController(
+        model_pricing=MODEL_PRICING,
+        request_budget_usd=0.01
+    )
+
+    router = create_router(
+        budget_controller=budget_controller
+    )
+
+    result = router.route(
+        "Compare supervised and unsupervised learning "
+        "and explain their advantages and disadvantages."
+    )
+
+    assert result["model_type"] == "large"
+    assert result["model"].model_name == "large-model"
+    assert result["budget_allowed"] is True

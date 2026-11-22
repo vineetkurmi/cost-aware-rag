@@ -9,7 +9,6 @@ class FakeModel:
         self.calls = 0
 
     def generate(self, query):
-
         self.calls += 1
 
         return {
@@ -22,10 +21,15 @@ class FakeModel:
 
 
 def create_test_rag(
-    small_answer="Machine learning enables computers to learn patterns from data.",
-    large_answer="Machine learning is a branch of artificial intelligence."
+    small_answer=(
+        "Machine learning enables computers "
+        "to learn patterns from data."
+    ),
+    large_answer=(
+        "Machine learning is a branch of "
+        "artificial intelligence."
+    )
 ):
-
     rag = RAGGenerator(
         chunk_size=10,
         overlap=2,
@@ -33,15 +37,18 @@ def create_test_rag(
         top_k=3
     )
 
-    rag.router.small_model = FakeModel(
-        "small-model",
+    small_model = FakeModel(
+        "gemini-3.5-flash-lite",
         small_answer
     )
 
-    rag.router.large_model = FakeModel(
-        "large-model",
+    large_model = FakeModel(
+        "gemini-3.6-flash",
         large_answer
     )
+
+    rag.router.small_model = small_model
+    rag.router.large_model = large_model
 
     return rag
 
@@ -57,10 +64,17 @@ def test_rag_generation():
     assert result["answer"].startswith(
         "Machine learning"
     )
+
     assert result["sources"]
-    assert result["model"] == "small-model"
+
+    assert result["model"] == (
+        "gemini-3.5-flash-lite"
+    )
+
     assert result["model_type"] == "small"
+
     assert result["grounded"] is True
+
     assert result["quality_fallback"] is False
 
 
@@ -73,7 +87,11 @@ def test_rag_routes_simple_query_to_small_model():
     )
 
     assert result["model_type"] == "small"
-    assert result["model"] == "small-model"
+
+    assert result["model"] == (
+        "gemini-3.5-flash-lite"
+    )
+
     assert result["quality_fallback"] is False
 
 
@@ -87,7 +105,11 @@ def test_rag_routes_complex_query_to_large_model():
     )
 
     assert result["model_type"] == "large"
-    assert result["model"] == "large-model"
+
+    assert result["model"] == (
+        "gemini-3.6-flash"
+    )
+
     assert result["quality_fallback"] is False
 
 
@@ -109,9 +131,15 @@ def test_small_model_ungrounded_answer_falls_back_to_large_model():
     )
 
     assert result["model_type"] == "large"
-    assert result["model"] == "large-model"
+
+    assert result["model"] == (
+        "gemini-3.6-flash"
+    )
+
     assert result["quality_fallback"] is True
+
     assert result["grounded"] is True
+
     assert result["answer"].startswith(
         "Machine learning"
     )
@@ -134,8 +162,11 @@ def test_fallback_combines_token_usage():
     )
 
     assert result["quality_fallback"] is True
+
     assert result["input_tokens"] == 20
+
     assert result["output_tokens"] == 40
+
     assert result["total_tokens"] == 60
 
 
@@ -155,9 +186,54 @@ def test_large_model_ungrounded_answer_is_returned_without_retry():
     )
 
     assert result["model_type"] == "large"
-    assert result["model"] == "large-model"
+
+    assert result["model"] == (
+        "gemini-3.6-flash"
+    )
+
     assert result["quality_fallback"] is True
+
     assert result["grounded"] is False
 
     assert rag.router.small_model.calls == 1
+
     assert rag.router.large_model.calls == 1
+
+def test_rag_complex_query_falls_back_to_small_model_when_budget_is_exceeded():
+
+    rag = create_test_rag()
+
+    rag.budget_controller.request_budget_usd = 0.001
+
+    result = rag.generate(
+        "Compare supervised and unsupervised learning "
+        "and explain their advantages and disadvantages."
+    )
+
+    assert result["model_type"] == "small"
+
+    assert result["model"] == (
+        "gemini-3.5-flash-lite"
+    )
+
+    assert result["budget_allowed"] is False
+
+
+def test_rag_complex_query_uses_large_model_when_budget_allows():
+
+    rag = create_test_rag()
+
+    rag.budget_controller.request_budget_usd = 0.01
+
+    result = rag.generate(
+        "Compare supervised and unsupervised learning "
+        "and explain their advantages and disadvantages."
+    )
+
+    assert result["model_type"] == "large"
+
+    assert result["model"] == (
+        "gemini-3.6-flash"
+    )
+
+    assert result["budget_allowed"] is True
