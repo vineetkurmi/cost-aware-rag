@@ -1,5 +1,6 @@
 from app.rag.retrieval import Retriever
 from app.routing.router import QueryRouter
+from app.rag.quality import QualityController
 
 
 class RAGGenerator:
@@ -10,9 +11,9 @@ class RAGGenerator:
         chunk_size=100,
         overlap=20,
         similarity_threshold=0.5,
-        top_k=3
+        top_k=3,
+        grounding_threshold=0.50
     ):
-
         self.retriever = Retriever(
             documents_dir=documents_dir,
             chunk_size=chunk_size,
@@ -21,10 +22,13 @@ class RAGGenerator:
 
         self.router = QueryRouter()
 
+        self.quality_controller = QualityController(
+            grounding_threshold=grounding_threshold
+        )
+
         self.similarity_threshold = similarity_threshold
         self.top_k = top_k
 
-        # Build the document index once
         self.retriever.build_index()
 
     def build_context(self, results):
@@ -57,6 +61,8 @@ class RAGGenerator:
                 "model": None,
                 "model_type": None,
                 "complexity_score": 0,
+                "grounding_score": 0.0,
+                "grounded": False,
                 "input_tokens": 0,
                 "output_tokens": 0,
                 "total_tokens": 0
@@ -82,6 +88,11 @@ Answer:
             prompt
         )
 
+        quality_result = self.quality_controller.evaluate(
+            answer=response["answer"],
+            context=context
+        )
+
         return {
             "answer": response["answer"],
             "sources": results,
@@ -90,6 +101,12 @@ Answer:
             "complexity_score": (
                 routing_result["complexity_score"]
             ),
+            "grounding_score": quality_result[
+                "grounding_score"
+            ],
+            "grounded": quality_result[
+                "grounded"
+            ],
             "input_tokens": response["input_tokens"],
             "output_tokens": response["output_tokens"],
             "total_tokens": response["total_tokens"]
