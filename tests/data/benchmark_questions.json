@@ -1,0 +1,52 @@
+[
+  {
+    "id": 1,
+    "query": "What is machine learning?",
+    "expected_topic": "machine learning"
+  },
+  {
+    "id": 2,
+    "query": "What is supervised learning?",
+    "expected_topic": "supervised learning"
+  },
+  {
+    "id": 3,
+    "query": "What is unsupervised learning?",
+    "expected_topic": "unsupervised learning"
+  },
+  {
+    "id": 4,
+    "query": "What is deep learning?",
+    "expected_topic": "deep learning"
+  },
+  {
+    "id": 5,
+    "query": "Explain machine learning in simple terms.",
+    "expected_topic": "machine learning"
+  },
+  {
+    "id": 6,
+    "query": "How does supervised learning work?",
+    "expected_topic": "supervised learning"
+  },
+  {
+    "id": 7,
+    "query": "How does unsupervised learning work?",
+    "expected_topic": "unsupervised learning"
+  },
+  {
+    "id": 8,
+    "query": "Explain neural networks in deep learning.",
+    "expected_topic": "deep learning"
+  },
+  {
+    "id": 9,
+    "query": "What is artificial intelligence?",
+    "expected_topic": "machine learning"
+  },
+  {
+    "id": 10,
+    "query": "What is the difference between supervised and unsupervised learning?",
+    "expected_topic": "supervised learning"
+  }
+]
