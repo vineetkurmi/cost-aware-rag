@@ -83,6 +83,7 @@ class RAGGenerator:
                 "grounding_score": 0.0,
                 "grounded": False,
                 "quality_fallback": False,
+                "availability_fallback": False,
                 "budget_allowed": True,
                 "input_tokens": 0,
                 "output_tokens": 0,
@@ -105,9 +106,31 @@ Answer:
 
         routing_result = self.router.route(query)
 
-        response = routing_result["model"].generate(
-            prompt
-        )
+        availability_fallback = False
+
+        try:
+            response = routing_result["model"].generate(
+                prompt
+            )
+        except Exception as e:
+            error_text = str(e).lower()
+
+            is_temporary_unavailable = (
+                "503" in error_text
+                or "service_unavailable" in error_text
+                or "service unavailable" in error_text
+            )
+
+            if (
+                routing_result["model_type"] == "large"
+                and is_temporary_unavailable
+            ):
+                response = self.router.small_model.generate(
+                    prompt
+                )
+                availability_fallback = True
+            else:
+                raise
 
         quality_result = self.quality_controller.evaluate(
             answer=response["answer"],
@@ -127,13 +150,11 @@ Answer:
 
         final_quality_result = quality_result
 
-        # Upgrade from the small model to the large model only
-        # when the answer is not grounded and the budget allows
-        # the large model to be used.
         if (
             not quality_result["grounded"]
             and routing_result["model_type"] == "small"
             and routing_result["budget_allowed"]
+            and not availability_fallback
         ):
             large_model = self.router.large_model
 
@@ -165,6 +186,9 @@ Answer:
 
             final_quality_result = large_quality_result
 
+        if availability_fallback:
+            final_model_type = "small"
+
         total_tokens = (
             total_input_tokens
             + total_output_tokens
@@ -183,6 +207,7 @@ Answer:
                 "grounded"
             ],
             "quality_fallback": quality_fallback,
+            "availability_fallback": availability_fallback,
             "budget_allowed": routing_result[
                 "budget_allowed"
             ],

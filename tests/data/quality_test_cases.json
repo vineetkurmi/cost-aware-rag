@@ -1,0 +1,148 @@
+[
+  {
+    "id": 1,
+    "query": "What is machine learning?",
+    "expected_concepts": [
+      "artificial intelligence",
+      "learn",
+      "data",
+      "patterns"
+    ]
+  },
+  {
+    "id": 2,
+    "query": "What is supervised learning?",
+    "expected_concepts": [
+      "machine learning",
+      "labeled data",
+      "train",
+      "model"
+    ]
+  },
+  {
+    "id": 3,
+    "query": "What is unsupervised learning?",
+    "expected_concepts": [
+      "machine learning",
+      "unlabeled data",
+      "patterns"
+    ]
+  },
+  {
+    "id": 4,
+    "query": "What is deep learning?",
+    "expected_concepts": [
+      "machine learning",
+      "neural networks",
+      "multiple layers"
+    ]
+  },
+  {
+    "id": 5,
+    "query": "What is the difference between supervised and unsupervised learning?",
+    "expected_concepts": [
+      "supervised learning",
+      "unsupervised learning",
+      "labeled data",
+      "unlabeled data"
+    ]
+  },
+  {
+    "id": 6,
+    "query": "What is the difference between machine learning and deep learning?",
+    "expected_concepts": [
+      "machine learning",
+      "deep learning",
+      "neural networks",
+      "multiple layers"
+    ]
+  },
+  {
+    "id": 7,
+    "query": "How are neural networks related to deep learning?",
+    "expected_concepts": [
+      "neural networks",
+      "deep learning"
+    ]
+  },
+  {
+    "id": 8,
+    "query": "What type of data does supervised learning require?",
+    "expected_concepts": [
+      "labeled data",
+      "supervised learning",
+      "training"
+    ]
+  },
+  {
+    "id": 9,
+    "query": "What is a neural network?",
+    "expected_concepts": [
+      "neural network",
+      "machine learning",
+      "patterns",
+      "data"
+    ]
+  },
+  {
+    "id": 10,
+    "query": "What is overfitting in machine learning?",
+    "expected_concepts": [
+      "overfitting",
+      "training data",
+      "unseen data"
+    ]
+  },
+  {
+    "id": 11,
+    "query": "Compare supervised and unsupervised learning and explain the main differences between them.",
+    "expected_concepts": [
+      "supervised learning",
+      "unsupervised learning",
+      "labeled data",
+      "unlabeled data"
+    ]
+  },
+  {
+    "id": 12,
+    "query": "Analyze the differences between machine learning and deep learning and explain when each approach is useful.",
+    "expected_concepts": [
+      "machine learning",
+      "deep learning",
+      "neural networks",
+      "multiple layers"
+    ]
+  },
+  {
+    "id": 13,
+    "query": "Compare supervised learning and unsupervised learning, including their data requirements, training process, and typical applications.",
+    "expected_concepts": [
+      "supervised learning",
+      "unsupervised learning",
+      "labeled data",
+      "unlabeled data",
+      "training"
+    ]
+  },
+  {
+    "id": 14,
+    "query": "Analyze the advantages and disadvantages of deep learning compared with traditional machine learning approaches.",
+    "expected_concepts": [
+      "deep learning",
+      "machine learning",
+      "neural networks",
+      "advantages",
+      "disadvantages"
+    ]
+  },
+  {
+    "id": 15,
+    "query": "Compare neural networks and traditional machine learning methods and explain their differences in learning patterns from data.",
+    "expected_concepts": [
+      "neural networks",
+      "machine learning",
+      "patterns",
+      "data"
+    ]
+  }
+]

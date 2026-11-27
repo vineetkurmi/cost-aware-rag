@@ -1,52 +1,802 @@
 [
-  {
-    "id": 1,
-    "query": "What is machine learning?",
-    "expected_topic": "machine learning"
-  },
-  {
-    "id": 2,
-    "query": "What is supervised learning?",
-    "expected_topic": "supervised learning"
-  },
-  {
-    "id": 3,
-    "query": "What is unsupervised learning?",
-    "expected_topic": "unsupervised learning"
-  },
-  {
-    "id": 4,
-    "query": "What is deep learning?",
-    "expected_topic": "deep learning"
-  },
-  {
-    "id": 5,
-    "query": "Explain machine learning in simple terms.",
-    "expected_topic": "machine learning"
-  },
-  {
-    "id": 6,
-    "query": "How does supervised learning work?",
-    "expected_topic": "supervised learning"
-  },
-  {
-    "id": 7,
-    "query": "How does unsupervised learning work?",
-    "expected_topic": "unsupervised learning"
-  },
-  {
-    "id": 8,
-    "query": "Explain neural networks in deep learning.",
-    "expected_topic": "deep learning"
-  },
-  {
-    "id": 9,
-    "query": "What is artificial intelligence?",
-    "expected_topic": "machine learning"
-  },
-  {
-    "id": 10,
-    "query": "What is the difference between supervised and unsupervised learning?",
-    "expected_topic": "supervised learning"
-  }
+    {
+        "id": 1,
+        "query": "What is machine learning?",
+        "expected_topic": "machine learning",
+        "query_type": "original",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 2,
+        "query": "What is supervised learning?",
+        "expected_topic": "supervised learning",
+        "query_type": "original",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 3,
+        "query": "What is unsupervised learning?",
+        "expected_topic": "unsupervised learning",
+        "query_type": "original",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 4,
+        "query": "What is deep learning?",
+        "expected_topic": "deep learning",
+        "query_type": "original",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 5,
+        "query": "Explain machine learning in simple terms.",
+        "expected_topic": "machine learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 6,
+        "query": "How does supervised learning work?",
+        "expected_topic": "supervised learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": false
+    },
+    {
+        "id": 7,
+        "query": "How does unsupervised learning work?",
+        "expected_topic": "unsupervised learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": false
+    },
+    {
+        "id": 8,
+        "query": "Explain neural networks in deep learning.",
+        "expected_topic": "deep learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 9,
+        "query": "What is artificial intelligence?",
+        "expected_topic": "machine learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 10,
+        "query": "What is the difference between supervised and unsupervised learning?",
+        "expected_topic": "supervised learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 11,
+        "query": "Can you explain machine learning?",
+        "expected_topic": "machine learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 12,
+        "query": "Define machine learning.",
+        "expected_topic": "machine learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 13,
+        "query": "Tell me what machine learning means.",
+        "expected_topic": "machine learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": false
+    },
+    {
+        "id": 14,
+        "query": "What does supervised learning mean?",
+        "expected_topic": "supervised learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 15,
+        "query": "Give me a simple explanation of supervised learning.",
+        "expected_topic": "supervised learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": false
+    },
+    {
+        "id": 16,
+        "query": "Explain unsupervised learning in simple words.",
+        "expected_topic": "unsupervised learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 17,
+        "query": "Can you describe deep learning?",
+        "expected_topic": "deep learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 18,
+        "query": "How are neural networks related to deep learning?",
+        "expected_topic": "deep learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 19,
+        "query": "How does machine learning allow computers to learn from data?",
+        "expected_topic": "machine learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 20,
+        "query": "What type of data does supervised learning require?",
+        "expected_topic": "supervised learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 21,
+        "query": "What is the difference between machine learning and deep learning?",
+        "expected_topic": "machine learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 22,
+        "query": "Compare supervised learning and unsupervised learning.",
+        "expected_topic": "supervised learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 23,
+        "query": "Analyze the main differences between supervised and unsupervised learning.",
+        "expected_topic": "supervised learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 24,
+        "query": "What are the advantages and disadvantages of deep learning?",
+        "expected_topic": "deep learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 25,
+        "query": "How is artificial intelligence different from machine learning?",
+        "expected_topic": "machine learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 26,
+        "query": "What is overfitting in machine learning?",
+        "expected_topic": "machine learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 27,
+        "query": "What is a neural network?",
+        "expected_topic": "deep learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 28,
+        "query": "What is data engineering?",
+        "expected_topic": "unrelated",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 29,
+        "query": "How do you cook biryani?",
+        "expected_topic": "unrelated",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 30,
+        "query": "What is the capital of France?",
+        "expected_topic": "unrelated",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 31,
+        "query": "Could you explain what machine learning is?",
+        "expected_topic": "machine learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 32,
+        "query": "In simple words, what does machine learning mean?",
+        "expected_topic": "machine learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 33,
+        "query": "How would you define machine learning?",
+        "expected_topic": "machine learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 34,
+        "query": "Please explain machine learning.",
+        "expected_topic": "machine learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": false
+    },
+    {
+        "id": 35,
+        "query": "What does supervised machine learning mean?",
+        "expected_topic": "supervised learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 36,
+        "query": "Can you explain how supervised learning works?",
+        "expected_topic": "supervised learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": false
+    },
+    {
+        "id": 37,
+        "query": "How would you describe supervised learning?",
+        "expected_topic": "supervised learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 38,
+        "query": "Explain supervised learning in simple language.",
+        "expected_topic": "supervised learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": false
+    },
+    {
+        "id": 39,
+        "query": "Can you explain what unsupervised learning means?",
+        "expected_topic": "unsupervised learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 40,
+        "query": "How would you describe unsupervised learning?",
+        "expected_topic": "unsupervised learning",
+        "query_type": "paraphrase",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 41,
+        "query": "How are machine learning models trained?",
+        "expected_topic": "machine learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 42,
+        "query": "What kind of patterns can machine learning discover?",
+        "expected_topic": "machine learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 43,
+        "query": "Why do computers need data for machine learning?",
+        "expected_topic": "machine learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 44,
+        "query": "How does a machine learning model make predictions?",
+        "expected_topic": "machine learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 45,
+        "query": "What are labels used for in supervised learning?",
+        "expected_topic": "supervised learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 46,
+        "query": "Why does supervised learning need labeled data?",
+        "expected_topic": "supervised learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 47,
+        "query": "What happens during supervised model training?",
+        "expected_topic": "supervised learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 48,
+        "query": "What kinds of patterns can unsupervised learning find?",
+        "expected_topic": "unsupervised learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 49,
+        "query": "Why is unlabeled data useful in unsupervised learning?",
+        "expected_topic": "unsupervised learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 50,
+        "query": "How does unsupervised learning discover hidden patterns?",
+        "expected_topic": "unsupervised learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 51,
+        "query": "Why are neural networks useful for deep learning?",
+        "expected_topic": "deep learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 52,
+        "query": "How do multiple layers work in deep learning?",
+        "expected_topic": "deep learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 53,
+        "query": "What role do neural networks play in deep learning?",
+        "expected_topic": "deep learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 54,
+        "query": "How does deep learning differ from traditional machine learning?",
+        "expected_topic": "deep learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 55,
+        "query": "What kind of problems can deep learning solve?",
+        "expected_topic": "deep learning",
+        "query_type": "related",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 56,
+        "query": "Compare machine learning and deep learning.",
+        "expected_topic": "machine learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": true
+    },
+    {
+        "id": 57,
+        "query": "What are the main differences between machine learning and deep learning?",
+        "expected_topic": "machine learning",
+        "query_type": "complex",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 58,
+        "query": "Compare the characteristics of supervised and unsupervised learning.",
+        "expected_topic": "supervised learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": true
+    },
+    {
+        "id": 59,
+        "query": "Explain the key differences between supervised and unsupervised learning.",
+        "expected_topic": "supervised learning",
+        "query_type": "complex",
+        "expected_cache_hit": true,
+        "expected_hit": true
+    },
+    {
+        "id": 60,
+        "query": "Analyze when supervised learning would be preferred over unsupervised learning.",
+        "expected_topic": "supervised learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 61,
+        "query": "What are the advantages and limitations of supervised learning?",
+        "expected_topic": "supervised learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 62,
+        "query": "What are the strengths and weaknesses of unsupervised learning?",
+        "expected_topic": "unsupervised learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 63,
+        "query": "Analyze the benefits and limitations of deep learning.",
+        "expected_topic": "deep learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 64,
+        "query": "Compare neural networks with traditional machine learning methods.",
+        "expected_topic": "deep learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 65,
+        "query": "How are artificial intelligence and machine learning different?",
+        "expected_topic": "machine learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 66,
+        "query": "Compare artificial intelligence, machine learning, and deep learning.",
+        "expected_topic": "machine learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 67,
+        "query": "Analyze the relationship between machine learning and artificial intelligence.",
+        "expected_topic": "machine learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 68,
+        "query": "What are the advantages and disadvantages of using neural networks?",
+        "expected_topic": "deep learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 69,
+        "query": "Explain the trade-offs between supervised and unsupervised learning.",
+        "expected_topic": "supervised learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 70,
+        "query": "Evaluate the differences between machine learning and deep learning.",
+        "expected_topic": "machine learning",
+        "query_type": "complex",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 71,
+        "query": "What is database management?",
+        "expected_topic": "database",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 72,
+        "query": "How does a computer network work?",
+        "expected_topic": "computer networks",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 73,
+        "query": "What is object-oriented programming?",
+        "expected_topic": "programming",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 74,
+        "query": "How does an operating system manage memory?",
+        "expected_topic": "operating systems",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 75,
+        "query": "What is a compiler?",
+        "expected_topic": "compiler",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 76,
+        "query": "How does the HTTP protocol work?",
+        "expected_topic": "web",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 77,
+        "query": "What is cloud computing?",
+        "expected_topic": "cloud computing",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 78,
+        "query": "How does a relational database store information?",
+        "expected_topic": "database",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 79,
+        "query": "What is software testing?",
+        "expected_topic": "software testing",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 80,
+        "query": "How does version control work?",
+        "expected_topic": "version control",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 81,
+        "query": "What is an API?",
+        "expected_topic": "API",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 82,
+        "query": "How does a REST API work?",
+        "expected_topic": "REST API",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 83,
+        "query": "What is cybersecurity?",
+        "expected_topic": "cybersecurity",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 84,
+        "query": "How does encryption protect data?",
+        "expected_topic": "encryption",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 85,
+        "query": "What is a distributed system?",
+        "expected_topic": "distributed systems",
+        "query_type": "unrelated",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 86,
+        "query": "What are the advantages of machine learning?",
+        "expected_topic": "machine learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": true
+    },
+    {
+        "id": 87,
+        "query": "What are the disadvantages of machine learning?",
+        "expected_topic": "machine learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 88,
+        "query": "How does machine learning differ from traditional programming?",
+        "expected_topic": "machine learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 89,
+        "query": "What are the advantages of supervised learning?",
+        "expected_topic": "supervised learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 90,
+        "query": "What are the disadvantages of supervised learning?",
+        "expected_topic": "supervised learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 91,
+        "query": "What are the advantages of unsupervised learning?",
+        "expected_topic": "unsupervised learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 92,
+        "query": "What are the disadvantages of unsupervised learning?",
+        "expected_topic": "unsupervised learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 93,
+        "query": "What are the advantages of deep learning?",
+        "expected_topic": "deep learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 94,
+        "query": "What are the disadvantages of deep learning?",
+        "expected_topic": "deep learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 95,
+        "query": "How are supervised learning and unsupervised learning related?",
+        "expected_topic": "supervised learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 96,
+        "query": "How are neural networks related to machine learning?",
+        "expected_topic": "machine learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 97,
+        "query": "What is the relationship between deep learning and neural networks?",
+        "expected_topic": "deep learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": true,
+        "expected_hit": false
+    },
+    {
+        "id": 98,
+        "query": "Why is deep learning different from machine learning?",
+        "expected_topic": "deep learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 99,
+        "query": "How does supervised learning compare with deep learning?",
+        "expected_topic": "supervised learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    },
+    {
+        "id": 100,
+        "query": "What are the limitations of neural networks?",
+        "expected_topic": "deep learning",
+        "query_type": "adversarial",
+        "expected_cache_hit": false,
+        "expected_hit": false
+    }
 ]

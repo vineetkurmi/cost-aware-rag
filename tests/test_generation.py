@@ -20,6 +20,16 @@ class FakeModel:
         }
 
 
+class TemporaryUnavailableModel(FakeModel):
+
+    def generate(self, query):
+        self.calls += 1
+
+        raise RuntimeError(
+            "Error code: 503 - service_unavailable"
+        )
+
+
 def create_test_rag(
     small_answer=(
         "Machine learning enables computers "
@@ -77,6 +87,8 @@ def test_rag_generation():
 
     assert result["quality_fallback"] is False
 
+    assert result["availability_fallback"] is False
+
 
 def test_rag_routes_simple_query_to_small_model():
 
@@ -93,6 +105,8 @@ def test_rag_routes_simple_query_to_small_model():
     )
 
     assert result["quality_fallback"] is False
+
+    assert result["availability_fallback"] is False
 
 
 def test_rag_routes_complex_query_to_large_model():
@@ -111,6 +125,8 @@ def test_rag_routes_complex_query_to_large_model():
     )
 
     assert result["quality_fallback"] is False
+
+    assert result["availability_fallback"] is False
 
 
 def test_small_model_ungrounded_answer_falls_back_to_large_model():
@@ -137,6 +153,8 @@ def test_small_model_ungrounded_answer_falls_back_to_large_model():
     )
 
     assert result["quality_fallback"] is True
+
+    assert result["availability_fallback"] is False
 
     assert result["grounded"] is True
 
@@ -193,11 +211,14 @@ def test_large_model_ungrounded_answer_is_returned_without_retry():
 
     assert result["quality_fallback"] is True
 
+    assert result["availability_fallback"] is False
+
     assert result["grounded"] is False
 
     assert rag.router.small_model.calls == 1
 
     assert rag.router.large_model.calls == 1
+
 
 def test_rag_complex_query_falls_back_to_small_model_when_budget_is_exceeded():
 
@@ -218,6 +239,8 @@ def test_rag_complex_query_falls_back_to_small_model_when_budget_is_exceeded():
 
     assert result["budget_allowed"] is False
 
+    assert result["availability_fallback"] is False
+
 
 def test_rag_complex_query_uses_large_model_when_budget_allows():
 
@@ -237,3 +260,36 @@ def test_rag_complex_query_uses_large_model_when_budget_allows():
     )
 
     assert result["budget_allowed"] is True
+
+    assert result["availability_fallback"] is False
+
+
+def test_large_model_503_falls_back_to_small_model():
+
+    rag = create_test_rag()
+
+    unavailable_large_model = TemporaryUnavailableModel(
+        "gemini-3.6-flash",
+        ""
+    )
+
+    rag.router.large_model = unavailable_large_model
+
+    result = rag.generate(
+        "Compare supervised and unsupervised learning "
+        "and explain their advantages and disadvantages."
+    )
+
+    assert result["model_type"] == "small"
+
+    assert result["model"] == (
+        "gemini-3.5-flash-lite"
+    )
+
+    assert result["availability_fallback"] is True
+
+    assert result["quality_fallback"] is False
+
+    assert rag.router.small_model.calls == 1
+
+    assert rag.router.large_model.calls == 1

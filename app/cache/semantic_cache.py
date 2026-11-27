@@ -1,8 +1,8 @@
-
 from app.embeddings.embedder import Embedder
 from app.cache.intent_validator import IntentValidator
 from app.cache.query_normalizer import QueryNormalizer
 from app.cache.cache_store import CacheStore
+from app.cache.equivalence_validator import EquivalenceValidator
 
 
 class SemanticCache:
@@ -12,6 +12,7 @@ class SemanticCache:
         self.embedder = Embedder()
         self.intent_validator = IntentValidator()
         self.normalizer = QueryNormalizer()
+        self.equivalence_validator = EquivalenceValidator()
 
         self.threshold = threshold
 
@@ -71,6 +72,7 @@ class SemanticCache:
         best_similarity = -1
 
         intent_mismatch = False
+        equivalence_mismatch = False
 
         # Compare query with every stored cache entry
         for item in entries:
@@ -80,6 +82,7 @@ class SemanticCache:
                 item["embedding"]
             )
 
+            # Track highest similarity regardless of threshold
             if score > best_similarity:
                 best_similarity = score
 
@@ -87,22 +90,36 @@ class SemanticCache:
             if score < self.threshold:
                 continue
 
-            # Validate whether both queries have compatible intent
+            # Validate intent compatibility
             compatible = self.intent_validator.is_compatible(
                 query,
                 item["query"]
             )
 
-            if compatible and score > best_score:
+            if not compatible:
+                intent_mismatch = True
+                continue
+
+            # Validate semantic equivalence
+            equivalent = (
+                self.equivalence_validator.are_equivalent(
+                    query1=query,
+                    query2=item["query"],
+                    similarity=score
+                )
+            )
+
+            if not equivalent:
+                equivalence_mismatch = True
+                continue
+
+            # Compatible and semantically equivalent cache entry
+            if score > best_score:
 
                 best_score = score
                 best_match = item
 
-            elif not compatible:
-
-                intent_mismatch = True
-
-        # Case 2: Compatible cache entry found
+        # Case 2: Compatible and equivalent cache entry found
         if best_match is not None:
 
             self.hits += 1
@@ -116,20 +133,24 @@ class SemanticCache:
 
             return best_match, best_score
 
-        # Case 3: No compatible cache entry found
+        # Case 3: No valid cache entry found
         self.misses += 1
 
-        reason = (
-            "intent_mismatch"
-            if intent_mismatch
-            else "low_similarity"
-        )
+        if equivalence_mismatch:
+            reason = "equivalence_mismatch"
+        elif intent_mismatch:
+            reason = "intent_mismatch"
+        else:
+            reason = "low_similarity"
 
         self.last_search_info = {
             "status": "miss",
             "reason": reason,
-            "best_similarity": round(max(best_similarity, 0), 4),
+            "best_similarity": round(
+                max(best_similarity, 0),
+                4
+            ),
             "threshold": self.threshold
         }
 
-        return None, best_similarity
+        return None, max(best_similarity, 0)

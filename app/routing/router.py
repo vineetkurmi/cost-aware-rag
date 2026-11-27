@@ -48,9 +48,7 @@ class QueryRouter:
         self.budget_controller = budget_controller
 
     def calculate_complexity(self, query):
-
         query_lower = query.lower().strip()
-
         score = 0
 
         if len(query_lower.split()) >= 12:
@@ -62,6 +60,24 @@ class QueryRouter:
         for keyword in self.COMPLEX_KEYWORDS:
             if keyword in query_lower:
                 score += 1
+
+        multi_concept_patterns = [
+            "difference between",
+            "differences between",
+            "different from",
+            "different than",
+            "strengths and weaknesses",
+            "advantages and limitations",
+            "benefits and limitations",
+            "trade-offs between",
+            "tradeoffs between",
+        ]
+
+        if any(
+            pattern in query_lower
+            for pattern in multi_concept_patterns
+        ):
+            score += 1
 
         return score
 

@@ -1,15 +1,29 @@
 import json
-import time
 import tempfile
+import time
 from pathlib import Path
 
 from app.cache.semantic_cache import SemanticCache
+from app.rag.quality_evaluator import QualityEvaluator
 from app.rag.retrieval import Retriever
+from app.routing.router import QueryRouter
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DATASET_FILE = PROJECT_ROOT / "tests/data/benchmark_questions.json"
 
+QUESTIONS_FILE = (
+    PROJECT_ROOT
+    / "tests"
+    / "data"
+    / "benchmark_questions.json"
+)
+
+QUALITY_QUESTIONS_FILE = (
+    PROJECT_ROOT
+    / "tests"
+    / "data"
+    / "quality_test_cases.json"
+)
 
 MODEL_PRICING = {
     "small": {
@@ -24,20 +38,13 @@ MODEL_PRICING = {
 
 
 class FakeModel:
-    """
-    Deterministic fake LLM used for benchmarking.
-
-    It avoids real API calls while preserving the important
-    properties needed for cost and cache evaluation:
-    model selection, token usage, latency, and answers.
-    """
 
     def __init__(
         self,
         model_name,
-        input_tokens=100,
-        output_tokens=50,
-        latency=0.20
+        input_tokens,
+        output_tokens,
+        latency
     ):
         self.model_name = model_name
         self.input_tokens = input_tokens
@@ -45,25 +52,150 @@ class FakeModel:
         self.latency = latency
 
     def generate(self, query):
+
         time.sleep(self.latency)
 
         return {
             "model": self.model_name,
-            "answer": f"Generated answer for: {query}",
+            "answer": (
+                f"Generated answer for: {query}"
+            ),
             "input_tokens": self.input_tokens,
             "output_tokens": self.output_tokens,
             "total_tokens": (
-                self.input_tokens +
-                self.output_tokens
+                self.input_tokens
+                + self.output_tokens
+            )
+        }
+
+    def generate_quality_answer(self, query):
+
+        time.sleep(self.latency)
+
+        simple_answers = {
+            "What is machine learning?": (
+                "Machine learning is a branch of artificial intelligence "
+                "that enables computers to learn patterns from data."
+            ),
+            "What is supervised learning?": (
+                "Supervised learning is a type of machine learning that "
+                "uses labeled data to train a model."
+            ),
+            "What is unsupervised learning?": (
+                "Unsupervised learning is a type of machine learning that "
+                "uses unlabeled data to discover patterns."
+            ),
+            "What is deep learning?": (
+                "Deep learning is a type of machine learning that uses "
+                "neural networks with multiple layers."
+            ),
+            "What is the difference between supervised and unsupervised learning?": (
+                "Supervised learning uses labeled data, while unsupervised "
+                "learning uses unlabeled data."
+            ),
+            "What is the difference between machine learning and deep learning?": (
+                "Machine learning is a broader field, while deep learning "
+                "is a type of machine learning that uses neural networks "
+                "with multiple layers."
+            ),
+            "How are neural networks related to deep learning?": (
+                "Deep learning uses neural networks, especially neural "
+                "networks with multiple layers."
+            ),
+            "What type of data does supervised learning require?": (
+                "Supervised learning requires labeled data for training."
+            ),
+            "What is a neural network?": (
+                "A neural network is a machine learning model that learns "
+                "patterns from data."
+            ),
+            "What is overfitting in machine learning?": (
+                "Overfitting occurs when a model learns the training data "
+                "too closely and performs poorly on unseen data."
+            )
+        }
+
+        complex_answers = {
+            "Compare supervised and unsupervised learning and explain the main differences between them.": (
+                "Supervised learning uses labeled data to train a model, "
+                "while unsupervised learning uses unlabeled data to discover "
+                "patterns. Supervised learning learns from known target "
+                "outputs, whereas unsupervised learning identifies structure "
+                "without predefined labels."
+            ),
+            "Analyze the differences between machine learning and deep learning and explain when each approach is useful.": (
+                "Machine learning is a broad field that includes methods such "
+                "as decision trees and linear models, while deep learning is "
+                "a subset of machine learning based on neural networks with "
+                "multiple layers. Traditional machine learning is often useful "
+                "for structured data and smaller datasets, while deep learning "
+                "is useful for complex data such as images, audio, and text."
+            ),
+            "Compare supervised learning and unsupervised learning, including their data requirements, training process, and typical applications.": (
+                "Supervised learning requires labeled data and trains a model "
+                "to predict known targets. Unsupervised learning does not "
+                "require labeled targets and instead discovers patterns or "
+                "groups in the data. Supervised learning is commonly used for "
+                "classification and regression, while unsupervised learning "
+                "is commonly used for clustering and pattern discovery."
+            ),
+            "Analyze the advantages and disadvantages of deep learning compared with traditional machine learning approaches.": (
+                "Deep learning can automatically learn complex representations "
+                "and performs well on large-scale images, text, and audio data. "
+                "Its disadvantages include higher computational cost, greater "
+                "data requirements, longer training time, and lower "
+                "interpretability. Traditional machine learning is often "
+                "cheaper and easier to interpret for structured data."
+            ),
+            "Compare neural networks and traditional machine learning methods and explain their differences in learning patterns from data.": (
+                "Neural networks learn layered representations of patterns "
+                "through connected computational units, while traditional "
+                "machine learning methods often rely more on manually selected "
+                "features and simpler model structures. Neural networks can "
+                "learn complex patterns from large datasets, whereas "
+                "traditional methods can be more efficient for smaller or "
+                "structured datasets."
+            )
+        }
+
+        if query in complex_answers:
+
+            if self.model_name == "large":
+                answer = complex_answers[query]
+
+            else:
+                answer = (
+                    "This is a complex machine learning question involving "
+                    "multiple concepts."
+                )
+
+        else:
+
+            answer = simple_answers.get(
+                query,
+                "No answer available."
+            )
+
+        return {
+            "model": self.model_name,
+            "answer": answer,
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
+            "total_tokens": (
+                self.input_tokens
+                + self.output_tokens
             )
         }
 
 
 def load_questions():
-    with DATASET_FILE.open(
+
+    with open(
+        QUESTIONS_FILE,
         "r",
         encoding="utf-8"
     ) as file:
+
         return json.load(file)
 
 
@@ -72,10 +204,6 @@ def calculate_cost(
     output_tokens,
     model
 ):
-    if model not in MODEL_PRICING:
-        raise ValueError(
-            f"Pricing not configured for model: {model}"
-        )
 
     pricing = MODEL_PRICING[model]
 
@@ -90,58 +218,134 @@ def calculate_cost(
     return input_cost + output_cost
 
 
-def classify_model(query):
-    """
-    Reproduce the project's basic routing idea.
+def calculate_cache_metrics(results):
 
-    Complex questions use the large model.
-    Other questions use the small model.
-    """
+    true_positive = 0
+    false_positive = 0
+    true_negative = 0
+    false_negative = 0
 
-    complex_keywords = {
-        "compare",
-        "analyze",
-        "analysis",
-        "evaluate",
-        "derive",
-        "prove",
-        "tradeoff",
-        "trade-offs",
-        "advantages and disadvantages",
-        "pros and cons"
+    for result in results:
+
+        expected_hit = result["expected_hit"]
+        actual_hit = result["actual_hit"]
+
+        if expected_hit and actual_hit:
+            true_positive += 1
+
+        elif not expected_hit and actual_hit:
+            false_positive += 1
+
+        elif not expected_hit and not actual_hit:
+            true_negative += 1
+
+        elif expected_hit and not actual_hit:
+            false_negative += 1
+
+    total = len(results)
+
+    precision = (
+        true_positive
+        / (true_positive + false_positive)
+        if true_positive + false_positive > 0
+        else 0
+    )
+
+    recall = (
+        true_positive
+        / (true_positive + false_negative)
+        if true_positive + false_negative > 0
+        else 0
+    )
+
+    accuracy = (
+        (true_positive + true_negative)
+        / total
+        if total > 0
+        else 0
+    )
+
+    false_positive_rate = (
+        false_positive
+        / (false_positive + true_negative)
+        if false_positive + true_negative > 0
+        else 0
+    )
+
+    false_negative_rate = (
+        false_negative
+        / (false_negative + true_positive)
+        if false_negative + true_positive > 0
+        else 0
+    )
+
+    return {
+        "true_positive": true_positive,
+        "false_positive": false_positive,
+        "true_negative": true_negative,
+        "false_negative": false_negative,
+        "precision": precision,
+        "recall": recall,
+        "accuracy": accuracy,
+        "false_positive_rate": false_positive_rate,
+        "false_negative_rate": false_negative_rate
     }
 
-    query_lower = query.lower()
 
-    if any(
-        keyword in query_lower
-        for keyword in complex_keywords
-    ):
-        return "large"
+def print_cache_errors(results):
 
-    return "small"
+    false_negatives = [
+        result
+        for result in results
+        if result["expected_hit"]
+        and not result["actual_hit"]
+    ]
+
+    false_positives = [
+        result
+        for result in results
+        if not result["expected_hit"]
+        and result["actual_hit"]
+    ]
+
+    if false_negatives:
+
+        print()
+        print("False Negatives")
+        print("===============")
+
+        for result in false_negatives:
+
+            print(
+                f"ID {result['id']}: "
+                f"{result['query']} | "
+                f"similarity={result['similarity']:.4f} | "
+                f"reason={result.get('reason', 'unknown')}"
+            )
+
+    if false_positives:
+
+        print()
+        print("False Positives")
+        print("================")
+
+        for result in false_positives:
+
+            print(
+                f"ID {result['id']}: "
+                f"{result['query']} | "
+                f"similarity={result['similarity']:.4f} | "
+                f"reason={result.get('reason', 'unknown')}"
+            )
 
 
 def run_baseline(questions):
-    """
-    Baseline system.
 
-    Every query is sent to an LLM.
-    No semantic cache is used.
-    """
-
-    small_model = FakeModel(
+    model = FakeModel(
         model_name="small",
         input_tokens=100,
         output_tokens=50,
         latency=0.20
-    )
-
-    large_model = FakeModel(
-        model_name="large",
-        input_tokens=150,
-        output_tokens=100,
-        latency=0.30
     )
 
     total_latency = 0.0
@@ -154,14 +358,6 @@ def run_baseline(questions):
 
         query = item["query"]
 
-        model_type = classify_model(query)
-
-        model = (
-            large_model
-            if model_type == "large"
-            else small_model
-        )
-
         start_time = time.perf_counter()
 
         response = model.generate(query)
@@ -171,103 +367,93 @@ def run_baseline(questions):
             - start_time
         )
 
-        cost = calculate_cost(
-            input_tokens=response["input_tokens"],
-            output_tokens=response["output_tokens"],
-            model=model_type
-        )
-
         total_latency += latency
-        total_tokens += response["total_tokens"]
-        total_cost += cost
+
+        total_tokens += response[
+            "total_tokens"
+        ]
+
+        total_cost += calculate_cost(
+            input_tokens=response[
+                "input_tokens"
+            ],
+            output_tokens=response[
+                "output_tokens"
+            ],
+            model="small"
+        )
 
         results.append({
             "id": item["id"],
             "query": query,
-            "status": "llm_call",
-            "model": model_type,
-            "latency_seconds": round(
-                latency,
-                4
-            ),
-            "total_tokens": response[
-                "total_tokens"
-            ],
-            "estimated_cost_usd": round(
-                cost,
-                8
-            )
+            "response": response
         })
 
-    total_requests = len(questions)
-
     return {
-        "total_requests": total_requests,
+        "total_requests": len(questions),
         "cache_hits": 0,
-        "cache_misses": total_requests,
+        "cache_misses": len(questions),
         "cache_hit_rate": 0.0,
-        "average_latency_seconds": round(
-            total_latency / total_requests,
-            4
+        "average_latency": (
+            total_latency / len(questions)
+            if questions
+            else 0
         ),
         "total_tokens": total_tokens,
-        "total_api_cost_usd": round(
-            total_cost,
-            8
-        ),
-        "estimated_saved_cost_usd": 0.0,
+        "total_cost": total_cost,
+        "estimated_saved_cost": 0.0,
         "results": results
     }
 
 
 def run_cost_aware_rag(questions):
-    """
-    Cost-Aware RAG benchmark.
 
-    Semantic cache is enabled, so semantically similar
-    queries can reuse previous answers.
-    """
-
-    small_model = FakeModel(
-        model_name="small",
-        input_tokens=100,
-        output_tokens=50,
-        latency=0.20
-    )
-
-    large_model = FakeModel(
-        model_name="large",
-        input_tokens=150,
-        output_tokens=100,
-        latency=0.30
-    )
-
-    retriever = Retriever(
-        chunk_size=10,
-        overlap=2
-    )
-
-    retriever.build_index()
-
-    with tempfile.TemporaryDirectory() as temp_dir:
-
-        cache_db = (
-            Path(temp_dir) /
-            "benchmark_cache.db"
-        )
+    with tempfile.NamedTemporaryFile(
+        suffix=".db"
+    ) as temp_db:
 
         cache = SemanticCache(
             threshold=0.80,
-            db_path=str(cache_db)
+            db_path=temp_db.name
+        )
+
+        retriever = Retriever(
+            documents_dir="data/documents",
+            chunk_size=100,
+            overlap=20
+        )
+
+        retriever.build_index()
+
+        small_model = FakeModel(
+            model_name="small",
+            input_tokens=100,
+            output_tokens=50,
+            latency=0.20
+        )
+
+        large_model = FakeModel(
+            model_name="large",
+            input_tokens=150,
+            output_tokens=100,
+            latency=0.30
+        )
+
+        router = QueryRouter(
+            small_model=small_model,
+            large_model=large_model
         )
 
         total_latency = 0.0
         total_tokens = 0
         total_cost = 0.0
-        total_saved_cost = 0.0
+        estimated_saved_cost = 0.0
 
         cache_hits = 0
         cache_misses = 0
+
+        small_model_calls = 0
+        large_model_calls = 0
 
         results = []
 
@@ -275,60 +461,78 @@ def run_cost_aware_rag(questions):
 
             query = item["query"]
 
+            expected_hit = item.get(
+                "expected_hit",
+                False
+            )
+
             start_time = time.perf_counter()
 
-            cached_answer, similarity = (
+            cached_result, similarity = (
                 cache.search(query)
             )
 
-            if cached_answer:
+            if cached_result:
 
                 cache_hits += 1
+
+                saved_cost = cached_result.get(
+                    "generation_cost",
+                    0.0
+                )
+
+                estimated_saved_cost += (
+                    saved_cost
+                )
 
                 latency = (
                     time.perf_counter()
                     - start_time
                 )
 
-                saved_cost = cached_answer.get(
-                    "generation_cost",
-                    0.0
-                )
-
-                total_saved_cost += saved_cost
+                total_latency += latency
 
                 results.append({
                     "id": item["id"],
                     "query": query,
-                    "status": "cache_hit",
-                    "model": "cache",
-                    "similarity": round(
-                        similarity,
-                        4
-                    ),
-                    "latency_seconds": round(
-                        latency,
-                        4
-                    ),
-                    "total_tokens": 0,
-                    "estimated_cost_usd": 0.0
+                    "expected_hit": expected_hit,
+                    "actual_hit": True,
+                    "similarity": similarity,
+                    "latency": latency,
+                    "model_type": None,
+                    "tokens": 0,
+                    "cost": 0.0,
+                    "saved_cost": saved_cost,
+                    "reason": cache.last_search_info.get(
+                        "reason",
+                        "cache_hit"
+                    )
                 })
-
-                total_latency += latency
 
                 continue
 
             cache_misses += 1
 
-            model_type = classify_model(query)
-
-            model = (
-                large_model
-                if model_type == "large"
-                else small_model
+            routing_result = router.route(
+                query
             )
 
-            response = model.generate(query)
+            model = routing_result[
+                "model"
+            ]
+
+            model_type = routing_result[
+                "model_type"
+            ]
+
+            if model_type == "small":
+                small_model_calls += 1
+            else:
+                large_model_calls += 1
+
+            response = model.generate(
+                query
+            )
 
             request_cost = calculate_cost(
                 input_tokens=response[
@@ -339,6 +543,12 @@ def run_cost_aware_rag(questions):
                 ],
                 model=model_type
             )
+
+            total_tokens += response[
+                "total_tokens"
+            ]
+
+            total_cost += request_cost
 
             cache.add(
                 query=query,
@@ -352,173 +562,250 @@ def run_cost_aware_rag(questions):
             )
 
             total_latency += latency
-            total_tokens += response[
-                "total_tokens"
-            ]
-            total_cost += request_cost
 
             results.append({
                 "id": item["id"],
                 "query": query,
-                "status": "cache_miss",
-                "model": model_type,
-                "similarity": round(
-                    similarity,
-                    4
-                ),
-                "latency_seconds": round(
-                    latency,
-                    4
-                ),
-                "total_tokens": response[
+                "expected_hit": expected_hit,
+                "actual_hit": False,
+                "similarity": similarity,
+                "latency": latency,
+                "model_type": model_type,
+                "complexity_score": routing_result[
+                    "complexity_score"
+                ],
+                "tokens": response[
                     "total_tokens"
                 ],
-                "estimated_cost_usd": round(
-                    request_cost,
-                    8
+                "cost": request_cost,
+                "saved_cost": 0.0,
+                "reason": cache.last_search_info.get(
+                    "reason",
+                    "cache_miss"
                 )
             })
 
-        total_requests = len(questions)
-
         return {
-            "total_requests": total_requests,
+            "total_requests": len(questions),
             "cache_hits": cache_hits,
             "cache_misses": cache_misses,
-            "cache_hit_rate": round(
-                cache_hits / total_requests,
-                4
+            "cache_hit_rate": (
+                cache_hits
+                / len(questions)
+                if questions
+                else 0
             ),
-            "average_latency_seconds": round(
-                total_latency / total_requests,
-                4
+            "average_latency": (
+                total_latency / len(questions)
+                if questions
+                else 0
             ),
             "total_tokens": total_tokens,
-            "total_api_cost_usd": round(
-                total_cost,
-                8
+            "total_cost": total_cost,
+            "estimated_saved_cost": (
+                estimated_saved_cost
             ),
-            "estimated_saved_cost_usd": round(
-                total_saved_cost,
-                8
-            ),
+            "small_model_calls": small_model_calls,
+            "large_model_calls": large_model_calls,
             "results": results
         }
-
-
 def print_summary(
-    name,
-    summary
+    baseline,
+    cost_aware
 ):
+
     print()
-    print(name)
-    print("=" * len(name))
+    print("Baseline RAG")
+    print("============")
 
     print(
         f"Total requests: "
-        f"{summary['total_requests']}"
+        f"{baseline['total_requests']}"
     )
 
     print(
         f"Cache hits: "
-        f"{summary['cache_hits']}"
+        f"{baseline['cache_hits']}"
     )
 
     print(
         f"Cache misses: "
-        f"{summary['cache_misses']}"
+        f"{baseline['cache_misses']}"
     )
 
     print(
         f"Cache hit rate: "
-        f"{summary['cache_hit_rate']:.2%}"
+        f"{baseline['cache_hit_rate']:.2%}"
     )
 
     print(
         f"Average latency: "
-        f"{summary['average_latency_seconds']} s"
+        f"{baseline['average_latency']:.4f} s"
     )
 
     print(
         f"Total tokens: "
-        f"{summary['total_tokens']}"
+        f"{baseline['total_tokens']}"
     )
 
     print(
         f"API cost: "
-        f"${summary['total_api_cost_usd']}"
+        f"${baseline['total_cost']:.8f}"
     )
 
     print(
         f"Estimated saved cost: "
-        f"${summary['estimated_saved_cost_usd']}"
+        f"${baseline['estimated_saved_cost']}"
     )
-
-
-def run_benchmark():
-
-    questions = load_questions()
 
     print()
-    print("Cost-Aware RAG Benchmark")
-    print("========================")
+    print("Cost-Aware RAG")
+    print("==============")
 
     print(
-        f"Dataset size: "
-        f"{len(questions)} questions"
+        f"Total requests: "
+        f"{cost_aware['total_requests']}"
     )
 
-    baseline = run_baseline(
-        questions
+    print(
+        f"Cache hits: "
+        f"{cost_aware['cache_hits']}"
     )
 
-    cost_aware = run_cost_aware_rag(
-        questions
+    print(
+        f"Cache misses: "
+        f"{cost_aware['cache_misses']}"
     )
 
-    print_summary(
-        "Baseline RAG",
-        baseline
+    print(
+        f"Cache hit rate: "
+        f"{cost_aware['cache_hit_rate']:.2%}"
     )
 
-    print_summary(
-        "Cost-Aware RAG",
-        cost_aware
+    print(
+        f"Average latency: "
+        f"{cost_aware['average_latency']:.4f} s"
     )
 
-    cost_reduction = 0.0
+    print(
+        f"Total tokens: "
+        f"{cost_aware['total_tokens']}"
+    )
 
-    if baseline["total_api_cost_usd"] > 0:
-        cost_reduction = (
-            1 -
-            (
-                cost_aware[
-                    "total_api_cost_usd"
-                ]
-                /
-                baseline[
-                    "total_api_cost_usd"
-                ]
-            )
+    print(
+        f"API cost: "
+        f"${cost_aware['total_cost']:.8f}"
+    )
+
+    print(
+        f"Estimated saved cost: "
+        f"${cost_aware['estimated_saved_cost']:.8f}"
+    )
+
+    print()
+    print("Routing Statistics")
+    print("==================")
+
+    print(
+        f"Small model calls: "
+        f"{cost_aware['small_model_calls']}"
+    )
+
+    print(
+        f"Large model calls: "
+        f"{cost_aware['large_model_calls']}"
+    )
+
+    metrics = calculate_cache_metrics(
+        cost_aware["results"]
+    )
+
+    print()
+    print("Cache Correctness")
+    print("=================")
+
+    print(
+        f"True positives: "
+        f"{metrics['true_positive']}"
+    )
+
+    print(
+        f"False positives: "
+        f"{metrics['false_positive']}"
+    )
+
+    print(
+        f"True negatives: "
+        f"{metrics['true_negative']}"
+    )
+
+    print(
+        f"False negatives: "
+        f"{metrics['false_negative']}"
+    )
+
+    print(
+        f"Precision: "
+        f"{metrics['precision']:.2%}"
+    )
+
+    print(
+        f"Recall: "
+        f"{metrics['recall']:.2%}"
+    )
+
+    print(
+        f"Accuracy: "
+        f"{metrics['accuracy']:.2%}"
+    )
+
+    print(
+        f"False positive rate: "
+        f"{metrics['false_positive_rate']:.2%}"
+    )
+
+    print(
+        f"False negative rate: "
+        f"{metrics['false_negative_rate']:.2%}"
+    )
+
+    print_cache_errors(
+        cost_aware["results"]
+    )
+
+    baseline_cost = baseline[
+        "total_cost"
+    ]
+
+    cost_aware_cost = cost_aware[
+        "total_cost"
+    ]
+
+    cost_reduction = (
+        1
+        -
+        (
+            cost_aware_cost
+            / baseline_cost
         )
+    )
 
-    latency_reduction = 0.0
+    baseline_latency = baseline[
+        "average_latency"
+    ]
 
-    if baseline[
-        "average_latency_seconds"
-    ] > 0:
-        latency_reduction = (
-            1 -
-            (
-                cost_aware[
-                    "average_latency_seconds"
-                ]
-                /
-                baseline[
-                    "average_latency_seconds"
-                ]
-            )
+    cost_aware_latency = cost_aware[
+        "average_latency"
+    ]
+
+    latency_reduction = (
+        1
+        -
+        (
+            cost_aware_latency
+            / baseline_latency
         )
+    )
 
     tokens_avoided = (
         baseline["total_tokens"]
@@ -527,8 +814,8 @@ def run_benchmark():
     )
 
     print()
-    print("Comparison")
-    print("==========")
+    print("System Comparison")
+    print("=================")
 
     print(
         f"Cost reduction: "
@@ -545,20 +832,317 @@ def run_benchmark():
         f"{tokens_avoided}"
     )
 
-    print()
-    print("Per-query Cost-Aware Results")
-    print("============================")
 
-    for result in cost_aware["results"]:
+def run_quality_benchmark():
 
-        print(
-            f"{result['id']}. "
-            f"{result['status']} | "
-            f"{result['model']} | "
-            f"{result['latency_seconds']}s | "
-            f"${result['estimated_cost_usd']}"
+    with open(
+        QUALITY_QUESTIONS_FILE,
+        "r",
+        encoding="utf-8"
+    ) as file:
+
+        quality_questions = json.load(file)
+
+    evaluator = QualityEvaluator()
+
+    small_model = FakeModel(
+        model_name="small",
+        input_tokens=100,
+        output_tokens=50,
+        latency=0.20
+    )
+
+    large_model = FakeModel(
+        model_name="large",
+        input_tokens=150,
+        output_tokens=100,
+        latency=0.30
+    )
+
+    router = QueryRouter(
+        small_model=small_model,
+        large_model=large_model
+    )
+
+    baseline_scores = []
+    cost_aware_scores = []
+
+    baseline_simple_scores = []
+    baseline_complex_scores = []
+
+    cost_aware_simple_scores = []
+    cost_aware_complex_scores = []
+
+    baseline_cost = 0.0
+    cost_aware_cost = 0.0
+
+    small_model_calls = 0
+    large_model_calls = 0
+
+    for item in quality_questions:
+
+        query = item["query"]
+
+        expected_concepts = (
+            item["expected_concepts"]
         )
+
+        routing_result = router.route(
+            query
+        )
+
+        baseline_response = (
+            large_model.generate_quality_answer(
+                query
+            )
+        )
+
+        baseline_quality = evaluator.evaluate(
+            answer=baseline_response["answer"],
+            expected_concepts=expected_concepts
+        )
+
+        baseline_scores.append(
+            baseline_quality["quality_score"]
+        )
+
+        if routing_result["complexity_score"] >= 2:
+
+            baseline_complex_scores.append(
+                baseline_quality["quality_score"]
+            )
+
+        else:
+
+            baseline_simple_scores.append(
+                baseline_quality["quality_score"]
+            )
+
+        baseline_cost += calculate_cost(
+            input_tokens=baseline_response[
+                "input_tokens"
+            ],
+            output_tokens=baseline_response[
+                "output_tokens"
+            ],
+            model="large"
+        )
+
+        model = routing_result[
+            "model"
+        ]
+
+        model_type = routing_result[
+            "model_type"
+        ]
+
+        if model_type == "small":
+
+            small_model_calls += 1
+
+        else:
+
+            large_model_calls += 1
+
+        cost_aware_response = (
+            model.generate_quality_answer(
+                query
+            )
+        )
+
+        cost_aware_quality = evaluator.evaluate(
+            answer=cost_aware_response["answer"],
+            expected_concepts=expected_concepts
+        )
+
+        cost_aware_scores.append(
+            cost_aware_quality["quality_score"]
+        )
+
+        if routing_result["complexity_score"] >= 2:
+
+            cost_aware_complex_scores.append(
+                cost_aware_quality["quality_score"]
+            )
+
+        else:
+
+            cost_aware_simple_scores.append(
+                cost_aware_quality["quality_score"]
+            )
+
+        cost_aware_cost += calculate_cost(
+            input_tokens=cost_aware_response[
+                "input_tokens"
+            ],
+            output_tokens=cost_aware_response[
+                "output_tokens"
+            ],
+            model=model_type
+        )
+
+    baseline_average = (
+        sum(baseline_scores)
+        / len(baseline_scores)
+    )
+
+    cost_aware_average = (
+        sum(cost_aware_scores)
+        / len(cost_aware_scores)
+    )
+
+    baseline_simple_average = (
+        sum(baseline_simple_scores)
+        / len(baseline_simple_scores)
+        if baseline_simple_scores
+        else 0.0
+    )
+
+    baseline_complex_average = (
+        sum(baseline_complex_scores)
+        / len(baseline_complex_scores)
+        if baseline_complex_scores
+        else 0.0
+    )
+
+    cost_aware_simple_average = (
+        sum(cost_aware_simple_scores)
+        / len(cost_aware_simple_scores)
+        if cost_aware_simple_scores
+        else 0.0
+    )
+
+    cost_aware_complex_average = (
+        sum(cost_aware_complex_scores)
+        / len(cost_aware_complex_scores)
+        if cost_aware_complex_scores
+        else 0.0
+    )
+
+    quality_difference = (
+        cost_aware_average
+        - baseline_average
+    )
+
+    cost_reduction = (
+        1
+        -
+        (
+            cost_aware_cost
+            / baseline_cost
+        )
+    )
+
+    print()
+    print("Quality vs Cost Benchmark")
+    print("=========================")
+
+    print(
+        f"Questions evaluated: "
+        f"{len(quality_questions)}"
+    )
+
+    print(
+        f"Baseline quality: "
+        f"{baseline_average:.2%}"
+    )
+
+    print(
+        f"Cost-aware quality: "
+        f"{cost_aware_average:.2%}"
+    )
+
+    print(
+        f"Quality difference: "
+        f"{quality_difference:.2%}"
+    )
+
+    print()
+    print("Quality by Query Complexity")
+    print("===========================")
+
+    print(
+        f"Simple baseline quality: "
+        f"{baseline_simple_average:.2%}"
+    )
+
+    print(
+        f"Simple cost-aware quality: "
+        f"{cost_aware_simple_average:.2%}"
+    )
+
+    print(
+        f"Complex baseline quality: "
+        f"{baseline_complex_average:.2%}"
+    )
+
+    print(
+        f"Complex cost-aware quality: "
+        f"{cost_aware_complex_average:.2%}"
+    )
+
+    print()
+    print("Cost Comparison")
+    print("===============")
+
+    print(
+        f"Baseline cost: "
+        f"${baseline_cost:.8f}"
+    )
+
+    print(
+        f"Cost-aware cost: "
+        f"${cost_aware_cost:.8f}"
+    )
+
+    print(
+        f"Quality benchmark cost reduction: "
+        f"{cost_reduction:.2%}"
+    )
+
+    print()
+    print("Quality Routing Statistics")
+    print("==========================")
+
+    print(
+        f"Small model calls: "
+        f"{small_model_calls}"
+    )
+
+    print(
+        f"Large model calls: "
+        f"{large_model_calls}"
+    )
+
+
+def run_benchmark():
+
+    questions = load_questions()
+
+    print()
+    print("Cost-Aware RAG Benchmark")
+    print("========================")
+    print(
+        f"Dataset size: "
+        f"{len(questions)} questions"
+    )
+
+    baseline = run_baseline(
+        questions
+    )
+
+    cost_aware = run_cost_aware_rag(
+        questions
+    )
+
+    print_summary(
+        baseline,
+        cost_aware
+    )
 
 
 if __name__ == "__main__":
+
     run_benchmark()
+
+    run_quality_benchmark()
